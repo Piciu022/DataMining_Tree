@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raport: Customer Churn Prediction – Telco Dataset</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --bg:        #0f1117;
+      --bg2:       #161b27;
+      --bg3:       #1e2536;
+      --border:    #2a3148;
+      --accent:    #6c8aff;
+      --accent2:   #a78bfa;
+      --green:     #34d399;
+      --red:       #f87171;
+      --yellow:    #fbbf24;
+      --text:      #e2e8f0;
+      --muted:     #8892a4;
+      --radius:    12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1a1f35 0%, #0f1117 60%, #13102a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 56px 5vw 48px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 60% 80% at 80% 50%, rgba(108,138,255,.12), transparent);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(108,138,255,.15);
+      border: 1px solid rgba(108,138,255,.35);
+      color: var(--accent);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #e2e8f0, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 14px;
+    }
+    .hero-meta {
+      display: flex; flex-wrap: wrap; gap: 20px;
+      font-size: 13px; color: var(--muted);
+    }
+    .hero-meta span { display: flex; align-items: center; gap: 6px; }
+
+    /* ── Layout ── */
+    .wrapper { max-width: 1100px; margin: 0 auto; padding: 40px 5vw 80px; }
+
+    /* ── TOC ── */
+    .toc {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      margin-bottom: 48px;
+    }
+    .toc h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 14px; }
+    .toc ol { padding-left: 20px; }
+    .toc li { margin: 6px 0; }
+    .toc a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    .toc a:hover { text-decoration: underline; }
+
+    /* ── Sections ── */
+    section { margin-bottom: 60px; scroll-margin-top: 24px; }
+    h2.section-title {
+      font-size: 1.45rem; font-weight: 700;
+      color: var(--text);
+      border-left: 4px solid var(--accent);
+      padding-left: 14px;
+      margin-bottom: 28px;
+    }
+    h3.sub-title {
+      font-size: 1.05rem; font-weight: 600;
+      color: var(--accent2);
+      margin: 28px 0 14px;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+    .card p { color: var(--muted); font-size: 14px; }
+
+    /* ── Alert boxes ── */
+    .alert {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-left: 4px solid;
+      font-size: 14px;
+    }
+    .alert-warning  { background: rgba(251,191,36,.08);  border-color: var(--yellow); color: #fde68a; }
+    .alert-danger   { background: rgba(248,113,113,.08); border-color: var(--red);    color: #fca5a5; }
+    .alert-success  { background: rgba(52,211,153,.08);  border-color: var(--green);  color: #6ee7b7; }
+    .alert-info     { background: rgba(108,138,255,.08); border-color: var(--accent); color: #a5b4fc; }
+    .alert strong   { display: block; margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+
+    /* ── Tables ── */
+    .tbl-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); margin: 20px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    thead tr { background: var(--bg3); }
+    thead th { padding: 12px 16px; text-align: left; font-weight: 600; color: var(--muted); letter-spacing: .04em; font-size: 12px; text-transform: uppercase; }
+    tbody tr { border-top: 1px solid var(--border); transition: background .15s; }
+    tbody tr:hover { background: var(--bg3); }
+    tbody td { padding: 11px 16px; }
+    .highlight-row { background: rgba(108,138,255,.12) !important; }
+    .highlight-row td { font-weight: 600; color: var(--text); }
+    .badge {
+      display: inline-block;
+      border-radius: 6px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-green  { background: rgba(52,211,153,.2);  color: var(--green); }
+    .badge-red    { background: rgba(248,113,113,.2); color: var(--red); }
+    .badge-yellow { background: rgba(251,191,36,.2);  color: var(--yellow); }
+    .badge-blue   { background: rgba(108,138,255,.2); color: var(--accent); }
+
+    /* ── Metrics grid ── */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin: 24px 0;
+    }
+    .metric-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      text-align: center;
+    }
+    .metric-card .val {
+      font-size: 2rem;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+    .metric-card .lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-weight: 500;
+    }
+    .metric-card .sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ── Confusion matrix ── */
+    .cm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-width: 540px;
+      margin: 24px 0;
+    }
+    .cm-cell {
+      border-radius: var(--radius);
+      padding: 22px 18px;
+      text-align: center;
+    }
+    .cm-tn { background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.3); }
+    .cm-fp { background: rgba(251,191,36,.10); border: 1px solid rgba(251,191,36,.3); }
+    .cm-fn { background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.4); }
+    .cm-tp { background: rgba(108,138,255,.12); border: 1px solid rgba(108,138,255,.3); }
+    .cm-cell .cm-num { font-size: 2.2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .cm-cell .cm-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+    .cm-cell .cm-desc { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    .cm-tn .cm-num  { color: var(--green); }
+    .cm-tp .cm-num  { color: var(--accent); }
+    .cm-fp .cm-num  { color: var(--yellow); }
+    .cm-fn .cm-num  { color: var(--red); }
+
+    /* ── Feature importance bars ── */
+    .fi-row {
+      display: flex; align-items: center; gap: 14px;
+      margin: 8px 0;
+    }
+    .fi-name { width: 220px; font-size: 13px; font-family: 'JetBrains Mono', monospace; color: var(--muted); flex-shrink: 0; }
+    .fi-bar-wrap { flex: 1; background: var(--bg3); border-radius: 4px; height: 10px; overflow: hidden; }
+    .fi-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .fi-val { width: 52px; text-align: right; font-size: 12.5px; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent); }
+
+    /* ── Images ── */
+    .img-wrap {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin: 20px 0;
+      text-align: center;
+    }
+    .img-wrap img { max-width: 100%; border-radius: 8px; }
+    .img-cap { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+    /* ── Recommendation list ── */
+    .rec-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .rec-list li {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex; align-items: flex-start; gap: 14px;
+      font-size: 14px;
+    }
+    .rec-icon { font-size: 20px; flex-shrink: 0; }
+    .rec-text strong { display: block; margin-bottom: 3px; color: var(--text); }
+    .rec-text span { color: var(--muted); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      border-top: 1px solid var(--border);
+      padding: 28px 5vw;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 12.5px;
+      color: var(--accent2);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ HERO ══ -->
+<header class="hero">
+  <div class="hero-badge">Projekt zaliczeniowy · SGH · DM · SEM 2</div>
+  <h1>Customer Churn Prediction<br>Telco Dataset</h1>
+  <div class="hero-meta">
+    <span>📊 <strong>7 043</strong> klientów</span>
+    <span>🌲 DecisionTreeClassifier</span>
+    <span>🎯 Target: <code>Churn</code></span>
+    <span>📅 Maj 2026</span>
+  </div>
+</header>
+
+<div class="wrapper">
+
+  <!-- ══ TOC ══ -->
+  <nav class="toc">
+    <h2>Spis treści</h2>
+    <ol>
+      <li><a href="#eda">Eksploracyjna Analiza Danych (EDA)</a></li>
+      <li><a href="#prep">Przygotowanie Danych</a></li>
+      <li><a href="#model">Modelowanie – Drzewa Decyzyjne</a></li>
+      <li><a href="#scoring">Scoring i Wnioski Biznesowe</a></li>
+      <li><a href="#recs">Rekomendacje</a></li>
+    </ol>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════
+       1. EDA
+  ══════════════════════════════════════════════ -->
+  <section id="eda">
+    <h2 class="section-title">1. Eksploracyjna Analiza Danych (EDA)</h2>
+
+    <h3 class="sub-title">1.1 Wczytanie i przegląd zbioru</h3>
+    <div class="card">
+      <div class="metrics-grid" style="grid-template-columns: repeat(4,1fr);">
+        <div class="metric-card"><div class="val">7 043</div><div class="lbl">Klientów</div></div>
+        <div class="metric-card"><div class="val">21</div><div class="lbl">Cech</div></div>
+        <div class="metric-card"><div class="val">26,5%</div><div class="lbl">Odsetek Churn</div></div>
+        <div class="metric-card"><div class="val">11</div><div class="lbl">Braki danych</div></div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">1.2 Analiza braków danych</h3>
+    <div class="img-wrap">
+      <img src="plots/01_missing_data.png" alt="Analiza braków danych" />
+      <div class="img-cap">Wykres 1 – Braki danych: lokalizacja i rozkład tenure dla rekordów z brakami</div>
+    </div>
+
+    <div class="alert alert-warning">
+      <strong>⚠️ Znaleziono 11 ukrytych braków w kolumnie <code>TotalCharges</code></strong>
+      Kolumna <code>TotalCharges</code> była przechowywana jako <code>string</code> – puste stringi (a nie <code>NaN</code>) dla 11 rekordów.
+      Wszystkie dotyczą klientów z <code>tenure = 0</code> (nowi klienci, którzy jeszcze nie wygenerowali żadnych opłat).
+      Braki mają charakter strukturalny (MAR – Missing At Random ze względu na tenure).
+      <br><br>
+      <strong>Zastosowane leczenie:</strong> konwersja na <code>float64</code> + imputacja <strong>medianą</strong> (1 397,47 USD).
+      Wybór mediany zamiast średniej jest uzasadniony prawoskośnym rozkładem <code>TotalCharges</code>.
+    </div>
+
+    <h3 class="sub-title">1.3 Rozkłady zmiennych numerycznych</h3>
+    <div class="img-wrap">
+      <img src="plots/02_numeric_distributions.png" alt="Rozkłady zmiennych numerycznych" />
+      <div class="img-cap">Wykres 2 – Histogramy i boxploty zmiennych numerycznych z podziałem na Churn</div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Zmienna</th><th>Średnia (No Churn)</th><th>Średnia (Churn)</th><th>Kluczowa obserwacja</th></tr></thead>
+        <tbody>
+          <tr><td><code>tenure</code></td><td>~37 mies.</td><td>~18 mies.</td><td>Krótszy staż → wyższe ryzyko odejścia</td></tr>
+          <tr><td><code>MonthlyCharges</code></td><td>~61 USD</td><td>~79 USD</td><td>Wyższe rachunki silnie korelują z churnem</td></tr>
+          <tr><td><code>TotalCharges</code></td><td>~2 560 USD</td><td>~1 532 USD</td><td>Niższe TotalCharges = krótki staż = ryzyko</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub-title">1.4 Rozkład zmiennej celu <code>Churn</code></h3>
+    <div class="img-wrap">
+      <img src="plots/03_churn_distribution.png" alt="Rozkład Churn" />
+      <div class="img-cap">Wykres 3 – Rozkład zmiennej celu Churn (klasy Yes/No)</div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Klasa</th><th>Liczba</th><th>Procent</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge badge-green">No – pozostał</span></td><td>5 174</td><td>73,5%</td></tr>
+          <tr><td><span class="badge badge-red">Yes – odszedł</span></td><td>1 869</td><td>26,5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-danger">
+      <strong>🔴 Niezbalansowanie klas (stosunek No:Yes ≈ 2,77:1)</strong>
+      Klasyfikator naiwny (zawsze przewidujący „No") osiągnąłby <strong>accuracy = 73,5%</strong> bez żadnej wartości biznesowej.
+      Konsekwencje dla modelowania:<br>
+      1. Accuracy NIE JEST właściwą metryką – należy monitorować <strong>Recall i F1</strong> dla klasy Yes.<br>
+      2. Stratyfikacja przy podziale danych jest konieczna.<br>
+      3. W modelu zastosowano <code>class_weight='balanced'</code>, aby kompensować niezbalansowanie.
+    </div>
+
+    <h3 class="sub-title">1.5 Churn vs zmienne kategoryczne</h3>
+    <div class="img-wrap">
+      <img src="plots/04_churn_vs_categorical.png" alt="Churn vs zmienne kategoryczne" />
+      <div class="img-cap">Wykres 4 – Odsetek Churn wg wybranych zmiennych kategorycznych</div>
+    </div>
+
+    <div class="alert alert-info">
+      <strong>💡 Kluczowe obserwacje EDA</strong>
+      • <strong>Contract = Month-to-month</strong> → churn ~42% vs Two-year ~3% – typ kontraktu to prawdopodobnie najsilniejszy predyktor<br>
+      • <strong>InternetService = Fiber Optic</strong> → wyższy churn niż DSL lub brak usługi<br>
+      • Brak <strong>TechSupport</strong> i <strong>OnlineSecurity</strong> silnie koreluje z churnem
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       2. PRZYGOTOWANIE
+  ══════════════════════════════════════════════ -->
+  <section id="prep">
+    <h2 class="section-title">2. Przygotowanie Danych</h2>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Krok</th><th>Działanie</th><th>Szczegóły</th></tr></thead>
+        <tbody>
+          <tr><td>Usunięcie <code>customerID</code></td><td>Drop kolumny</td><td>Identyfikator – nie jest predyktorem</td></tr>
+          <tr><td>Czyszczenie <code>TotalCharges</code></td><td><code>pd.to_numeric(errors='coerce')</code></td><td>Konwersja do <code>float64</code>, imputacja medianą (11 braków)</td></tr>
+          <tr><td>Kodowanie zmiennej celu</td><td>Label Encoding</td><td>No → 0, Yes → 1</td></tr>
+          <tr><td>Zmienne binarne (11 kolumn)</td><td>Label Encoding</td><td>Yes→1, No→0; <em>„No phone/internet service"</em> traktowane jako No</td></tr>
+          <tr><td><code>gender</code></td><td>Label Encoding</td><td>Female→0, Male→1</td></tr>
+          <tr><td><code>InternetService</code>, <code>Contract</code>, <code>PaymentMethod</code></td><td>One-Hot Encoding</td><td><code>pd.get_dummies(drop_first=False, dtype=int)</code> → +8 kolumn</td></tr>
+          <tr><td>Podział danych</td><td>70% train / 30% test</td><td><code>stratify=y</code>, <code>random_state=42</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-success">
+      <strong>✅ Wynik po przygotowaniu</strong>
+      • <strong>26 cech predykcyjnych</strong> (z 21 oryginalnych)<br>
+      • Zbiór treningowy: 4 930 próbek (70,0%) · Churn: 26,5%<br>
+      • Zbiór testowy: 2 113 próbek (30,0%) · Churn: 26,5%<br>
+      • Stratyfikacja zachowana – identyczne proporcje klas w obu zbiorach
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       3. MODELOWANIE
+  ══════════════════════════════════════════════ -->
+  <section id="model">
+    <h2 class="section-title">3. Modelowanie – Drzewa Decyzyjne</h2>
+
+    <h3 class="sub-title">3.1 Tabela porównawcza – 10 konfiguracji</h3>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">
+      Wszystkie modele: <code>DecisionTreeClassifier(class_weight='balanced', random_state=42)</code> · Metryki na zbiorze testowym
+    </p>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th><th>max_depth</th><th>min_samples_split</th>
+            <th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>DT_01</td><td>None (pełne)</td><td>2</td><td>0.7231</td><td>0.4774</td><td>0.4510</td><td>0.4638</td><td>0.6364</td></tr>
+          <tr><td>DT_02</td><td>3</td><td>2</td><td>0.7487</td><td>0.5183</td><td>0.7576</td><td>0.6155</td><td>0.8205</td></tr>
+          <tr class="highlight-row"><td>✅ <strong>DT_03</strong></td><td><strong>5</strong></td><td><strong>2</strong></td><td>0.7175</td><td>0.4809</td><td><strong>0.8075</strong></td><td>0.6028</td><td><strong>0.8332</strong></td></tr>
+          <tr><td>DT_04</td><td>7</td><td>2</td><td>0.7170</td><td>0.4800</td><td>0.7914</td><td>0.5976</td><td>0.7975</td></tr>
+          <tr><td>DT_05</td><td>10</td><td>2</td><td>0.7208</td><td>0.4823</td><td>0.7059</td><td>0.5731</td><td>0.7398</td></tr>
+          <tr><td>DT_06</td><td>5</td><td>10</td><td>0.7175</td><td>0.4809</td><td>0.8075</td><td>0.6028</td><td>0.8332</td></tr>
+          <tr><td>DT_07</td><td>5</td><td>50</td><td>0.7175</td><td>0.4809</td><td>0.8075</td><td>0.6028</td><td>0.8332</td></tr>
+          <tr><td>DT_08</td><td>7</td><td>10</td><td>0.7160</td><td>0.4790</td><td>0.7932</td><td>0.5973</td><td>0.7979</td></tr>
+          <tr><td>DT_09</td><td>7</td><td>30</td><td>0.7165</td><td>0.4793</td><td>0.7843</td><td>0.5950</td><td>0.8022</td></tr>
+          <tr><td>DT_10</td><td>10</td><td>20</td><td>0.7075</td><td>0.4674</td><td>0.7291</td><td>0.5696</td><td>0.7592</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="img-wrap">
+      <img src="plots/05_model_comparison.png" alt="Porównanie modeli" />
+      <div class="img-cap">Wykres 5 – Porównanie 10 konfiguracji drzewa decyzyjnego wg czterech metryk</div>
+    </div>
+
+    <h3 class="sub-title">3.2 Wybrany model i uzasadnienie</h3>
+
+    <div class="alert alert-success">
+      <strong>✅ Wybrany model: DT_03 (max_depth=5, min_samples_split=2)</strong>
+      Najwyższe AUC = <strong>0.8332</strong> przy Recall = <strong>0.8075</strong> – model wychwytuje ponad 80% wszystkich odchodzących klientów.
+    </div>
+
+    <h3 class="sub-title">Trade-off: Precision vs Recall w Churn Prediction</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Typ błędu</th><th>Opis biznesowy</th><th>Koszt szacunkowy</th><th>Priorytet</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-red">False Negative (FN)</span></td>
+            <td>Klient odchodzi do konkurencji bez żadnej interwencji – strata permanentna</td>
+            <td>100–500 USD/rok/klient (utracone przychody na cały potencjalny staż)</td>
+            <td>🔴 KRYTYCZNY – minimalizować</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-yellow">False Positive (FP)</span></td>
+            <td>Lojalny klient objęty niepotrzebną kampanią retencyjną (rabat, telefon)</td>
+            <td>10–30 USD jednorazowo (koszt kampanii)</td>
+            <td>🟡 Akceptowalny</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-info">
+      <strong>➡️ Wniosek: koszt FN ≫ koszt FP</strong>
+      W churn prediction preferujemy model z <strong>wysokim Recall</strong>, nawet kosztem niższej Precision.
+      Wyłapanie jak największej liczby odchodzących klientów (i zaoferowanie im retencji) jest wielokrotnie tańsze
+      niż utrata ich na stałe. Użycie <code>class_weight='balanced'</code> kompensuje niezbalansowanie klas
+      i poprawia Recall dla klasy Yes.
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       4. SCORING
+  ══════════════════════════════════════════════ -->
+  <section id="scoring">
+    <h2 class="section-title">4. Scoring na zbiorze testowym i Wnioski Biznesowe</h2>
+
+    <h3 class="sub-title">4.1 Ostateczne metryki (DT_03 · n=2 113)</h3>
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="val">0.7175</div><div class="lbl">Accuracy</div><div class="sub">Ogólna poprawność</div></div>
+      <div class="metric-card"><div class="val">0.4809</div><div class="lbl">Precision</div><div class="sub">PPV klasy Yes</div></div>
+      <div class="metric-card"><div class="val" style="font-size:1.7rem;">0.8075</div><div class="lbl">Recall ⭐</div><div class="sub">Kluczowa metryka</div></div>
+      <div class="metric-card"><div class="val">0.6028</div><div class="lbl">F1-Score</div><div class="sub">Harmonia P i R</div></div>
+      <div class="metric-card"><div class="val">0.8332</div><div class="lbl">AUC-ROC</div><div class="sub">Zdolność rankingowa</div></div>
+    </div>
+
+    <h3 class="sub-title">4.2 Macierz konfuzji i krzywa ROC</h3>
+    <div class="img-wrap">
+      <img src="plots/06_confusion_roc.png" alt="Macierz konfuzji i krzywa ROC" />
+      <div class="img-cap">Wykres 6 – Macierz konfuzji (lewo) i krzywa ROC z optymalnym progiem Youden's J (prawo)</div>
+    </div>
+
+    <h3 class="sub-title">4.3 Interpretacja macierzy konfuzji (język biznesowy)</h3>
+    <div class="cm-grid">
+      <div class="cm-cell cm-tn">
+        <div class="cm-label">True Negative</div>
+        <div class="cm-num">1 063</div>
+        <div class="cm-desc">✅ Lojalni klienci poprawnie sklasyfikowani. Budżet retencyjny nie jest marnowany.</div>
+      </div>
+      <div class="cm-cell cm-fp">
+        <div class="cm-label">False Positive</div>
+        <div class="cm-num">489</div>
+        <div class="cm-desc">🟡 Lojalni klienci objęci niepotrzebną retencją. Koszt ~5–15 tys. USD (akceptowalny).</div>
+      </div>
+      <div class="cm-cell cm-fn">
+        <div class="cm-label">False Negative</div>
+        <div class="cm-num">108</div>
+        <div class="cm-desc">🔴 KRYTYCZNE: klienci odchodzą bez interwencji. Permanentna utrata przychodów.</div>
+      </div>
+      <div class="cm-cell cm-tp">
+        <div class="cm-label">True Positive</div>
+        <div class="cm-num">453</div>
+        <div class="cm-desc">✅ Odchodzący klienci wychwyceni – możemy podjąć skuteczną akcję retencyjną.</div>
+      </div>
+    </div>
+
+    <div class="alert alert-success">
+      <strong>✅ Stosunek FN:FP = 108:489 = 0.22:1</strong>
+      Model świadomie faworyzuje więcej FP kosztem niższego FN.
+      Koszt 489 zbędnych kampanii retencyjnych (~15 tys. USD) jest wielokrotnie niższy
+      niż permanentna utrata 108 klientów (~54 tys. USD/rok w utraconych przychodach).
+    </div>
+
+    <h3 class="sub-title">4.4 Ważność cech – Feature Importance</h3>
+    <div class="img-wrap">
+      <img src="plots/07_feature_importance.png" alt="Feature Importance" />
+      <div class="img-cap">Wykres 7 – Top 20 cech wg Gini Importance (najlepszy model DT_03)</div>
+    </div>
+
+    <h3 class="sub-title" style="margin-top:20px;">Top 5 predyktorów churnu</h3>
+    <div class="card">
+      <div class="fi-row">
+        <div class="fi-name">Contract_Month-to-month</div>
+        <div class="fi-bar-wrap"><div class="fi-bar" style="width:100%"></div></div>
+        <div class="fi-val">0.604</div>
+      </div>
+      <div class="fi-row">
+        <div class="fi-name">tenure</div>
+        <div class="fi-bar-wrap"><div class="fi-bar" style="width:18.4%"></div></div>
+        <div class="fi-val">0.111</div>
+      </div>
+      <div class="fi-row">
+        <div class="fi-name">InternetService_Fiber</div>
+        <div class="fi-bar-wrap"><div class="fi-bar" style="width:16.6%"></div></div>
+        <div class="fi-val">0.101</div>
+      </div>
+      <div class="fi-row">
+        <div class="fi-name">MonthlyCharges</div>
+        <div class="fi-bar-wrap"><div class="fi-bar" style="width:9.4%"></div></div>
+        <div class="fi-val">0.057</div>
+      </div>
+      <div class="fi-row">
+        <div class="fi-name">TotalCharges</div>
+        <div class="fi-bar-wrap"><div class="fi-bar" style="width:6.5%"></div></div>
+        <div class="fi-val">0.040</div>
+      </div>
+    </div>
+
+    <div class="alert alert-info">
+      <strong>📌 Interpretacja biznesowa Feature Importance</strong>
+      • <strong>Contract_Month-to-month (0.604)</strong> – dominujący predyktor! Klienci na umowach miesięcznych są wyjątkowo mobilni i najłatwiej zmieniają operatora. Incentywizacja przejścia na umowy długoterminowe może być najskuteczniejszą strategią retencji.<br><br>
+      • <strong>tenure (0.111)</strong> – krótki staż = wysokie ryzyko. Pierwsze 12 miesięcy to kluczowy okres – klientowi brakuje przywiązania do marki.<br><br>
+      • <strong>InternetService_Fiber Optic (0.101)</strong> – klienci Fiber Optic odchodzą częściej. Może to sygnalizować problemy z relacją cena/jakość lub wysoką konkurencyjność ofert w tym segmencie.<br><br>
+      • <strong>MonthlyCharges / TotalCharges</strong> – wysokie koszty miesięczne to silny czynnik decyzji o odejściu. Personalizowane oferty cenowe mogą zmniejszyć churn w tej grupie.
+    </div>
+
+    <h3 class="sub-title">4.5 Wizualizacja drzewa decyzyjnego</h3>
+    <div class="img-wrap">
+      <img src="plots/08_decision_tree.png" alt="Drzewo decyzyjne" />
+      <div class="img-cap">Wykres 8 – Wizualizacja drzewa decyzyjnego DT_03 (głębokość 5, 31 liści, 26 cech)</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════
+       5. REKOMENDACJE
+  ══════════════════════════════════════════════ -->
+  <section id="recs">
+    <h2 class="section-title">5. Rekomendacje Biznesowe</h2>
+    <ul class="rec-list">
+      <li>
+        <div class="rec-icon">📝</div>
+        <div class="rec-text">
+          <strong>Incentywizacja długoterminowych umów</strong>
+          <span>Oferować rabaty, miesiąc gratis lub dodatkowe usługi klientom na Month-to-month za przejście na umowę roczną/dwuletnią. To najsilniejszy czynnik redukujący churn (Feature Importance = 0.604).</span>
+        </div>
+      </li>
+      <li>
+        <div class="rec-icon">🆕</div>
+        <div class="rec-text">
+          <strong>Program onboardingowy (pierwsze 12 miesięcy)</strong>
+          <span>Nowi klienci (tenure &lt; 12) są najbardziej zagrożeni. Proaktywny kontakt, dedykowany opiekun i benefity lojalnościowe w pierwszym roku mogą znacząco zmniejszyć wczesne odejścia.</span>
+        </div>
+      </li>
+      <li>
+        <div class="rec-icon">💰</div>
+        <div class="rec-text">
+          <strong>Monitoring klientów z wysokimi rachunkami (Fiber Optic)</strong>
+          <span>Klienci z MonthlyCharges &gt; 70 USD korzystający z Fiber Optic automatycznie trafiają do segmentu wysokiego ryzyka. Warto rozważyć personalizowane oferty cenowe lub upgrady usług.</span>
+        </div>
+      </li>
+      <li>
+        <div class="rec-icon">🔒</div>
+        <div class="rec-text">
+          <strong>Pakiety bezpieczeństwa jako retencja</strong>
+          <span>Klienci bez TechSupport i OnlineSecurity znacznie częściej odchodzą. Oferowanie tych usług w formie darmowego trialu lub atrakcyjnych bundlów zwiększa sticky factor i redukuje churn.</span>
+        </div>
+      </li>
+      <li>
+        <div class="rec-icon">📊</div>
+        <div class="rec-text">
+          <strong>Wdrożenie modelu do systemu scoringowego</strong>
+          <span>Model powinien być uruchamiany cyklicznie (np. co miesiąc) na aktualnej bazie klientów i generować listę priorytetową do działu retencji, posortowaną wg prawdopodobieństwa churnu.</span>
+        </div>
+      </li>
+      <li>
+        <div class="rec-icon">🔄</div>
+        <div class="rec-text">
+          <strong>Re-trening modelu co kwartał</strong>
+          <span>Wzorce churnu zmieniają się w czasie (sezonowość, nowa konkurencja, zmiany cen). Regularne re-trenowanie z najnowszymi danymi utrzyma wysoką jakość predykcji.</span>
+        </div>
+      </li>
+    </ul>
+
+    <!-- Podsumowanie końcowe -->
+    <div class="card" style="margin-top:36px; border-color:rgba(108,138,255,.4);">
+      <h3 class="sub-title" style="margin-top:0;">Podsumowanie projektu</h3>
+      <div class="tbl-wrap" style="margin:0;">
+        <table>
+          <thead><tr><th>Aspekt</th><th>Szczegóły</th></tr></thead>
+          <tbody>
+            <tr><td>Dane</td><td>7 043 klientów · 21 cech · 26,5% churn · 11 imputowanych braków</td></tr>
+            <tr><td>Przygotowanie</td><td>Imputacja medianą · Label + One-Hot Encoding · podział 70:30 ze stratyfikacją</td></tr>
+            <tr><td>Modelowanie</td><td>10 konfiguracji DecisionTreeClassifier z <code>class_weight='balanced'</code></td></tr>
+            <tr><td>Najlepszy model</td><td>DT_03: <code>max_depth=5</code>, <code>min_samples_split=2</code></td></tr>
+            <tr><td>Kluczowe metryki</td><td>Recall = <strong>0.8075</strong> · AUC = <strong>0.8332</strong></td></tr>
+            <tr><td>Najważniejsza cecha</td><td><code>Contract_Month-to-month</code> (Importance = 0.604)</td></tr>
+            <tr><td>Bias decyzyjny</td><td>Minimalizacja FN (przegapień) kosztem wyższego FP (fałszywych alarmów)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  Raport wygenerowany automatycznie przez Antigravity (Google DeepMind) ·
+  Projekt: Customer Churn Prediction · SGH · Data Mining · Semester 2 · Maj 2026
+</footer>
+
+</body>
+</html>
